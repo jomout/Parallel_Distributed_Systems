@@ -1,0 +1,42 @@
+default:
+    just --list
+
+# Build the default targets in Release mode
+build:
+    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+    cmake --build build
+
+# Build and run the integration tests
+test: build
+    ctest --test-dir build --output-on-failure
+
+# Build and test with Clang in a separate directory
+clang:
+    cmake -S . -B build-clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+    cmake --build build-clang
+    ctest --test-dir build-clang --output-on-failure
+
+# Build and test with the profile's OpenCilk compiler or an explicit compiler
+opencilk $compiler="opencilk-clang++":
+    @command -v "$compiler" >/dev/null || { echo "Enter devenv --profile opencilk shell or pass an OpenCilk clang++ path." >&2; exit 1; }
+    cmake -S . -B build-opencilk -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$(command -v "$compiler")" -DGRAPH_MINOR_OPENCILK=ON -DGRAPH_MINOR_OPENMP=OFF
+    cmake --build build-opencilk --target graph-minor-opencilk
+    ctest --test-dir build-opencilk -R '^graph-minor-opencilk$' --output-on-failure
+
+# Run the OpenCilk benchmark on a Matrix Market file
+run-opencilk $input $clusters="300" $workers="4" $output="opencilk.txt":
+    @test -x ./build-opencilk/graph-minor-opencilk || { echo "Build first with just opencilk." >&2; exit 1; }
+    CILK_NWORKERS="$workers" ./build-opencilk/graph-minor-opencilk "$input" --clusters "$clusters" --output "$output"
+
+# Build with clang-tidy enabled
+lint:
+    cmake -S . -B build-tidy -G Ninja -DGRAPH_MINOR_CLANG_TIDY=ON
+    cmake --build build-tidy
+
+# Format the project's C++ sources and headers
+format:
+    find include src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format -i {} +
+
+# Check C++ formatting without writing files
+format-check:
+    find include src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format --dry-run --Werror {} +

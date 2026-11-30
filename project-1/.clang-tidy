@@ -1,0 +1,2 @@
+Checks: '-*,clang-analyzer-*'
+HeaderFilterRegex: '(^|/)(include/graph_minor|src)/'
