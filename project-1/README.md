@@ -26,6 +26,8 @@ just clang
 
 ### Static analysis
 
+The devenv shell includes clangd. Run `just build` to generate `build/compile_commands.json`, then launch your editor from the shell so it can use the pinned clangd. The default database covers the sequential, Pthreads, and OpenMP targets.
+
 Run the clang-tidy static analyzer checks with `just lint`. This builds in `build-tidy/`.
 
 The analysis covers the shared library, sequential, Pthreads, and OpenMP targets. The OpenCilk target requires its own compiler extensions.

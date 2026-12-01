@@ -1,0 +1,30 @@
+default:
+    just --list
+
+# Build the default targets in Release mode
+build:
+    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+    cmake --build build
+
+# Build and run the integration tests
+test: build
+    ctest --test-dir build --output-on-failure
+
+# Build and test with Clang in a separate directory
+clang:
+    cmake -S . -B build-clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+    cmake --build build-clang
+    ctest --test-dir build-clang --output-on-failure
+
+# Build with clang-tidy enabled
+lint:
+    cmake -S . -B build-tidy -G Ninja -DCMAKE_CXX_COMPILER=g++ -DKSELECT_CLANG_TIDY=ON
+    cmake --build build-tidy
+
+# Format the project's C++ sources and headers
+format:
+    find include src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format -i {} +
+
+# Check C++ formatting without writing files
+format-check:
+    find include src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -exec clang-format --dry-run --Werror {} +
