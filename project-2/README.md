@@ -1,29 +1,27 @@
 # Project 2 — Distributed K-select
 
-Find the value at zero-based rank `K` in an unsorted array. Both C++ backends use the same in-place three-way partition. The OpenMPI backend reads one contiguous slice per process and combines partition counts to narrow the search. Its pivots are deterministic midpoints of the remaining value range.
+Project 2 finds the element at zero-based rank `K` in an unsorted array. Rank 0 selects the smallest value. Equal values occupy separate positions. Both C++23 implementations share an in-place three-way partition that groups values below, equal to, and above a pivot.
 
-The selection library lives in `include/kselect/` and `src/`. The integration tests in `tests/` exercise both executables through their command-line interfaces.
+- **Sequential.** Reads the whole array and selects a pivot from the current range. Each partition narrows the search to the range containing the rank.
+- **OpenMPI.** Each MPI rank reads a contiguous slice with collective MPI file I/O. All ranks partition their active slices around the same deterministic midpoint of the remaining value range. An MPI all-reduce combines the counts below and equal to the pivot so every rank can make the same next decision.
 
 ## Build and test
 
-From the repository root, enter the development shell.
+From the repository root, enter the pinned shell. OpenMPI and Python are included in the default environment.
 
 ```sh
 cd project-2
 devenv shell
 just test
-just clang
-just lint
-just format-check
 ```
 
-The shell pins GCC, Clang and its tools, OpenMPI, CMake, Ninja, just, and Python to the same Nixpkgs snapshot as Project 1. To upgrade that snapshot, change the revision in `devenv.yaml` and run `devenv update nixpkgs`. The C++ targets use C++23. Run `just format` to apply the clang-format style.
+CTest runs both executables, including three-rank MPI checks for duplicate values, uneven slices, more ranks than input values, malformed files, and invalid selection ranks. Run `just clang` for the separate Clang build, `just lint` for clang-tidy, and `just format-check` to check formatting. Run `just format` to apply the style.
 
-The devenv shell includes clangd. Run `just build` to generate `build/compile_commands.json`, then launch your editor from the shell so clangd can find the MPI headers. The database covers both the sequential and MPI targets.
+For editor support, run `just build` to generate `build/compile_commands.json`. Launch your editor from the development shell so clangd can resolve the OpenMPI headers.
 
-## Run
+## Run a small example
 
-Both backends take a binary file of contiguous, native-endian unsigned 32-bit integers with no header, followed by the zero-based rank. Use the same input path on all MPI processes.
+The two executables use the same arguments, `INPUT.bin K`. Generate a five-element input from inside `project-2/`, then select the third smallest value.
 
 ```sh
 python3 -c 'import struct; open("sample.bin", "wb").write(struct.pack("=5I", 10, 4, 5, 4, 2))'
@@ -31,6 +29,21 @@ python3 -c 'import struct; open("sample.bin", "wb").write(struct.pack("=5I", 10,
 mpirun -n 3 ./build/kselect-mpi sample.bin 2
 ```
 
-Both commands select `4` because the sorted values are `2, 4, 4, 5, 10`. The reported duration covers selection in microseconds. The MPI measurement includes the selection collectives and excludes reading the input and MPI startup.
+Both commands report `Selected value: 4`, followed by the selection duration in microseconds. The sorted order would be `2, 4, 4, 5, 10`.
 
-`tools/kselect_reference.py` is the original standalone Python demo. `Project_2_Report.pdf` and `results.xlsx` describe the historical implementation and measurements. The MPI pivot strategy and collective communication have changed, so record the revision and run parameters when comparing timings.
+## Input and timing
+
+- The file is a contiguous array of native-endian unsigned 32-bit integers. It has no header, and its length must be a positive multiple of four bytes.
+- For an array of length `N`, valid selection ranks range from `0` to `N - 1`.
+- For a multi-node run, the input path must refer to the same file on all participating nodes. Use `mpirun -n N` to set the number of MPI processes. The process count and the selection rank are independent.
+- Both timers exclude reading the input. The MPI timer also excludes MPI startup and includes the collectives used during selection. MPI rank zero prints the result and duration.
+
+## Source layout and benchmark data
+
+- [include/kselect](include/kselect/) and [selection.cpp](src/selection.cpp) provide the shared partition and sequential selection routines.
+- [sequential.cpp](src/sequential.cpp) and [mpi.cpp](src/mpi.cpp) own their input and execution paths. [cli.cpp](src/cli.cpp) handles the shared CLI.
+- [tests](tests/) contains the command-line integration suite.
+- [kselect_reference.py](tools/kselect_reference.py) is the original standalone Python demo. Run it with `python3 tools/kselect_reference.py`.
+- The [project report](Project_2_Report.pdf) and [results workbook](results.xlsx) describe the historical implementation and measurements.
+
+The refactor changed the MPI pivot strategy and collective communication. For new benchmarks, record the source revision, compiler, input checksum, selection rank, MPI process count, node allocation, and selection duration.

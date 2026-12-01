@@ -1,63 +1,68 @@
-# Project 3 — Ising model
+# Project 3 — Ising lattice simulation
 
-Project 3 updates a two-dimensional Ising lattice with periodic boundaries.
-
-## Layout
-
-- `include/ising/` contains the shared lattice API.
-- `src/` contains the sequential simulation, CLI, lattice I/O, and comparison utility.
-- `src/cuda/` contains the four CUDA kernels, the shared stencil helpers, and the host runner.
-- `tests/` contains CPU checks and CUDA comparisons against the sequential implementation.
+Project 3 simulates a square lattice of spins. Each cell’s next value is the sign of the sum of its current spin and its four direct neighbors. Edges wrap around to the opposite side. Each iteration reads from the current lattice and writes to a second buffer, then swaps the buffers. The sequential implementation uses C17, and the CUDA implementations use CUDA C++17.
 
 ## Build and test
 
-From the repository root:
+From the repository root, enter the pinned development shell and run the CPU tests.
 
 ```sh
 cd project-3
 devenv shell
 just test
-just clang
-just lint
-just format-check
 ```
 
-`just build` builds `build/ising-sequential` and `build/ising-compare`.
-Run `just format` to apply the clang-format style.
+The default build creates `build/ising-sequential` and `build/ising-compare`. The tests check periodic boundaries, CLI validation, reproducible initialization, output preservation after a failed write, and file comparisons. Run `just clang` for the separate Clang build, `just lint` for C static analysis, and `just format-check` to check formatting. Run `just format` to apply the style to C and CUDA sources.
+
+## Run the sequential simulation
 
 ```sh
 ./build/ising-sequential 19 5 --seed 42 --output sequential.bin
-./build/ising-compare first.bin second.bin
 ```
 
-The positional arguments are the lattice width and iteration count. Run a simulation without arguments to use the interactive prompts. All backends default to seed 1 and use the same generator, so identical seeds and dimensions produce the same starting lattice. `--seed` accepts unsigned 32-bit integers.
+The positional arguments are lattice width and iteration count. Run a simulation without arguments to use the interactive prompts. All backends default to seed 1 and accept unsigned 32-bit seeds. The same seed and lattice width give each backend the same starting lattice.
 
-Output is a row-major array of native `int` values. A successful write replaces the output file atomically. The sequential default is `array_data.bin`, and the CUDA defaults are `v1.bin`, `v2.bin`, `v3_1.bin`, and `v3_2.bin`. The comparison utility compares the entire files and returns 0 for a match, 1 for a difference, or 2 for an error. With no arguments it compares `array_data.bin` and `v3_2.bin`.
+The output is a row-major binary array of native `int` values. The sequential default filename is `array_data.bin`, and the CUDA defaults are `v1.bin`, `v2.bin`, `v3_1.bin`, and `v3_2.bin`. A successful write replaces the destination atomically. Use `ising-compare FIRST.bin SECOND.bin` to compare two results. It returns 0 for a match, 1 for a difference, and 2 for an error. Without file arguments, it compares `array_data.bin` and `v3_2.bin`.
 
-The shell provides clangd. Launch your editor from the shell so it can use the pinned tool and headers. The `.clangd` configuration reads the C flags from `build/compile_commands.json`.
+## CUDA
 
-## CUDA build and clangd
-
-On Linux, activate the profile to get the pinned CUDA 12.9 toolkit components. CMake uses NVIDIA's compiler for all four variants and exports their compiler flags.
+The opt-in Linux profile provides the pinned CUDA 12.9 toolchain. From `project-3/`, enter the profile shell and run the following commands. The example uses the same dimensions, iteration count, and seed on CPU and GPU.
 
 ```sh
 devenv --profile cuda shell
 just cuda
+./build-cuda/ising-sequential 19 5 --seed 42 --output sequential.bin
 ./build-cuda/ising-v3_2 19 5 --seed 42 --block 8 --tile 3 --output cuda.bin
 ./build-cuda/ising-compare sequential.bin cuda.bin
 ```
 
-This builds `ising-v1`, `ising-v2`, `ising-v3_1`, and `ising-v3_2` in `build-cuda/`. The default CUDA architecture list is `61;75`. To select a different compute capability, pass it to the recipe, for example `just cuda 86`. CUDA defaults to a block width of 16. The tiled variants accept `--tile` and default to a tile width of 2. A tile cannot be wider than its block.
+A successful comparison prints `Arrays are equal.` GPU runs require a compatible NVIDIA GPU and driver.
 
-| Variant | Cells per thread | Stencil reads                      |
-| ------- | ---------------- | ---------------------------------- |
-| `v1`    | One              | Global memory                      |
-| `v2`    | A square tile    | Global memory                      |
-| `v3_1`  | One              | Shared memory with a one-cell halo |
-| `v3_2`  | A square tile    | Shared memory with a one-cell halo |
+| Executable in `build-cuda/` | Cells per thread | Stencil reads                      |
+| --------------------------- | ---------------- | ---------------------------------- |
+| `ising-v1`                  | One              | Global memory                      |
+| `ising-v2`                  | A square tile    | Global memory                      |
+| `ising-v3_1`                | One              | Shared memory with a one-cell halo |
+| `ising-v3_2`                | A square tile    | Shared memory with a one-cell halo |
 
-With a compatible NVIDIA GPU and driver, run `just test-cuda` to compare all four variants against the sequential simulation. The parity test includes partial blocks, tile widths that do not divide the block width, a single-cell lattice, and zero iterations. To run the CUDA build's CPU-only tests, including the shared stencil coverage test, use `ctest --test-dir build-cuda -LE gpu`.
+The shared-memory variants load the block and its neighboring border cells before synchronizing and computing the next values. Both tiled kernels support partial tiles.
 
-For CUDA editing, launch your editor from that profile shell. clangd reads `build-cuda/compile_commands.json` for `.cu` and `.cuh` files and analyzes their host compilation. The build still compiles the GPU code for the selected architectures.
+- `--block N` sets the CUDA block width in lattice cells and defaults to 16.
+- `--tile N` applies to `ising-v2` and `ising-v3_2`. It defaults to 2 and must be at most the block width. Each thread handles up to `N × N` cells.
+- `just cuda` builds for compute capabilities 6.1 and 7.5 by default. To choose a different target, pass its architecture number, as in `just cuda 86`.
 
-`Parallel_3_Report.pdf` and `results.xlsx` contain historical results. The current CUDA timer measures the kernel sequence using events in the same stream and excludes host-device copies. The refactor changed initialization, halo handling, and synchronization, so record the revision when comparing timings.
+### CUDA checks and editor setup
+
+Run `just test-cuda` on a compatible GPU to compare all four CUDA executables with the sequential reference. This checks partial blocks, tiles that do not divide the block width, a single-cell lattice, and zero iterations. For the CUDA build’s CPU-only checks, including the host-side stencil test, run `ctest --test-dir build-cuda -LE gpu --output-on-failure`.
+
+The project’s `.clangd` config uses the compilation database generated by `just build` for C and the database generated by `just cuda` for CUDA. Launch the editor from the corresponding shell so clangd can find the headers. CUDA analysis uses the host compilation flags.
+
+## Source layout and benchmark data
+
+- [include/ising](include/ising/) contains the public lattice API.
+- [src](src/) contains the sequential simulation, CLI, lattice I/O, and file comparison.
+- [src/cuda](src/cuda/) contains the four GPU kernels, shared stencil helpers, and a host runner for device buffers, kernel launches, and timing.
+- [tests](tests/) contains the lattice, CLI, stencil, and CUDA parity checks.
+- The [project report](Parallel_3_Report.pdf) and [results workbook](results.xlsx) contain the historical implementation and measurements.
+
+The CUDA timer uses events in the same stream to measure the kernel sequence in milliseconds, excluding host-device transfers. The refactor changed initialization, halo handling, and synchronization. Record the source revision, GPU, seed, lattice width, iteration count, and launch dimensions for new timings.
