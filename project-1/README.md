@@ -5,7 +5,7 @@ Project 1 contracts a square sparse matrix using round-robin clusters. Vertex `i
 ## Layout
 
 - `include/graph_minor/` holds the shared core library headers.
-- `src/` holds the implementations, CLI, and backend dispatch.
+- `src/` holds the implementations and backend dispatch. `cli.cpp` handles arguments for all backends, and `main.cpp` runs the contraction.
 - `tests/` holds the CTest integration checks.
 - `excels/` holds historical benchmark exports.
 

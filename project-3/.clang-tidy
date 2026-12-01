@@ -1,0 +1,3 @@
+# The analyzer suggests Annex K replacements for ordinary stdio calls on glibc.
+Checks: '-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
+HeaderFilterRegex: '(^|/)(include/ising|src)/'

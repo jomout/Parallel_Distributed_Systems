@@ -1,0 +1,10 @@
+CompileFlags:
+  CompilationDatabase: build
+---
+If:
+  PathMatch: '.*\.cuh?'
+CompileFlags:
+  CompilationDatabase: build-cuda
+  Compiler: clang++
+  Remove: [-x, -ccbin, --generate-code=*, -forward-unknown-to-host-compiler]
+  Add: [-xcuda, --cuda-host-only, --cuda-path=cuda-toolkit]
