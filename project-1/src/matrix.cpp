@@ -165,7 +165,7 @@ SparseMatrix read_matrix_market(const std::filesystem::path& path) {
         record.clear();
         record.str(line);
         std::size_t row, column;
-        double value = 1;
+        long double value = 1;
         if (!read_size(record, row) || !read_size(record, column) || row == 0 || row > rows ||
             column == 0 || column > columns || (field != "pattern" && !(record >> value)) ||
             record >> extra || !std::isfinite(value) ||
@@ -210,7 +210,7 @@ void write_triplets(const std::filesystem::path& path, const std::vector<Entry>&
         throw std::runtime_error("cannot open output file " + path.string());
     }
     output.imbue(std::locale::classic());
-    output << std::setprecision(std::numeric_limits<double>::max_digits10);
+    output << std::setprecision(std::numeric_limits<long double>::max_digits10);
     for (const auto& [row, column, value] : entries) {
         output << row << ' ' << column << ' ' << value << '\n';
     }

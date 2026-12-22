@@ -60,7 +60,7 @@ The output contains zero-based cluster row, cluster column, and weight. For exam
 
 ## Input, options, and timing
 
-- The reader accepts square Matrix Market coordinate matrices with real, integer, or pattern entries. Unsorted coordinates and duplicate entries are supported. Weights and sums use double precision. [Matrix Market file format](https://math.nist.gov/MatrixMarket/formats.html)
+- The reader accepts square Matrix Market coordinate matrices with real, integer, or pattern entries. Unsorted coordinates and duplicate entries are supported. Weights and sums use `long double` precision, and output retains enough digits to round-trip those values. [Matrix Market file format](https://math.nist.gov/MatrixMarket/formats.html)
 - Symmetric, skew-symmetric, and real-valued Hermitian input uses lower triangular storage. The reader expands that storage. Use `general` for a matrix supplied in full.
 - `--clusters N` defaults to 4,000. Cluster IDs beyond the vertex count have no vertices. `--threads N` applies to Pthreads and OpenMP and defaults to 4. Both backends cap the requested worker count at the number of active clusters.
 - `--output PATH` defaults to `output.txt`. Results are sorted by cluster row and column, omit zero sums, and replace the output file atomically. Use a destination separate from the input.

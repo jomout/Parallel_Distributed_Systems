@@ -10,14 +10,14 @@ namespace graph_minor {
 struct Entry {
     std::size_t row;
     std::size_t column;
-    double value;
+    long double value;
 };
 
 class SparseMatrix {
 public:
     struct Element {
         std::size_t column;
-        double value;
+        long double value;
     };
 
     SparseMatrix(std::vector<std::size_t> row_offsets, std::vector<Element> elements);

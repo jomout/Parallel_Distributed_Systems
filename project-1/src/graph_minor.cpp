@@ -22,7 +22,7 @@ std::vector<Entry> contract(const SparseMatrix& matrix, std::size_t clusters,
 
     execute(active_clusters, [&](std::size_t cluster) noexcept {
         try {
-            std::unordered_map<std::size_t, double> sums;
+            std::unordered_map<std::size_t, long double> sums;
             for (auto row = cluster; row < dimension;) {
                 for (const auto& element : matrix.row(row)) {
                     sums[element.column % clusters] += element.value;
