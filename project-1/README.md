@@ -90,7 +90,7 @@ pass its compiler to the build recipe with `just opencilk /path/to/opencilk/bin/
 - [src](src/) contains Matrix Market I/O, contraction, the CLI, and backend dispatch.
   [src/backends](src/backends/) implements the four cluster schedulers.
 - [tests](tests/) contains the matrix and integration tests.
-- [excels](excels/) contains historical benchmark exports. In the OpenMP and Pthreads `bcsstk15.csv` files, the `Mean` cluster column disagrees with all five run columns in 80 rows. Use the cluster count from the run columns when rebuilding a summary.
-- The historical [OpenCilk e30r50002 export](excels/OpenCilk/e30r50002.csv) is tab-delimited. Confirm the dataset identity before comparing it with the other backends’ `e30r5000.csv` results.
+- [reports](reports/) contains historical benchmark exports. In the OpenMP and Pthreads `bcsstk15.csv` files, the `Mean` cluster column disagrees with all five run columns in 80 rows. Use the cluster count from the run columns when rebuilding a summary.
+- The historical [OpenCilk e30r50002 export](reports/OpenCilk/e30r50002.csv) is tab-delimited. Confirm the dataset identity before comparing it with the other backends’ `e30r5000.csv` results.
 
 The refactor unified the four backends around a shared contraction kernel, replaced dense preallocation with sparse accumulation, and corrected Matrix Market parsing. The earlier reader swapped the row and column coordinates, which can change results for asymmetric matrices. For new benchmarks, record the input checksum, cluster count, backend, worker count, compiler, and source revision.

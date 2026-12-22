@@ -1,8 +1,8 @@
 #include "cli.hpp"
+#include "execution.hpp"
 #include "kselect/selection.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -35,11 +35,10 @@ kselect::Result run_selection(const kselect::Options& options) {
 
 } // namespace
 
-int main(int argc, char** argv) {
-    try {
-        return kselect::run_cli(argc, argv, true, run_selection);
-    } catch (const std::exception& error) {
-        std::cerr << "Error: " << error.what() << '\n';
-        return 1;
-    }
+namespace kselect {
+
+int run_backend(int argc, char** argv) {
+    return run_cli(argc, argv, true, run_selection);
 }
+
+} // namespace kselect

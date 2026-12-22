@@ -1,4 +1,5 @@
 #include "cli.hpp"
+#include "execution.hpp"
 #include "kselect/selection.hpp"
 
 #include <mpi.h>
@@ -129,7 +130,9 @@ kselect::Result run_selection(const kselect::Options& options) {
 
 } // namespace
 
-int main(int argc, char** argv) {
+namespace kselect {
+
+int run_backend(int argc, char** argv) {
     if (MPI_Init(&argc, &argv) != MPI_SUCCESS) {
         std::cerr << "Error: MPI_Init failed\n";
         return 1;
@@ -141,7 +144,7 @@ int main(int argc, char** argv) {
         check_mpi(MPI_Comm_set_errhandler(MPI_COMM_WORLD, MPI_ERRORS_RETURN),
                   "MPI_Comm_set_errhandler");
         check_mpi(MPI_Comm_rank(MPI_COMM_WORLD, &rank), "MPI_Comm_rank");
-        status = kselect::run_cli(argc, argv, rank == 0, run_selection);
+        status = run_cli(argc, argv, rank == 0, run_selection);
     } catch (const std::invalid_argument& error) {
         if (rank == 0) {
             std::cerr << "Error: " << error.what() << '\n';
@@ -153,3 +156,5 @@ int main(int argc, char** argv) {
     }
     return MPI_Finalize() == MPI_SUCCESS ? status : 1;
 }
+
+} // namespace kselect

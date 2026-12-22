@@ -41,9 +41,9 @@ Both commands report `Selected value: 4`, followed by the selection duration in 
 ## Source layout and benchmark data
 
 - [include/kselect](include/kselect/) and [selection.cpp](src/selection.cpp) provide the shared partition and sequential selection routines.
-- [sequential.cpp](src/sequential.cpp) and [mpi.cpp](src/mpi.cpp) own their input and execution paths. [cli.cpp](src/cli.cpp) handles the shared CLI.
+- [src](src/) contains the shared entry point, CLI, and selection logic. [src/backends](src/backends/) contains the sequential and MPI implementations, including their input and execution paths.
 - [tests](tests/) contains the command-line integration suite.
 - [kselect_reference.py](tools/kselect_reference.py) is the original standalone Python demo. Run it with `python3 tools/kselect_reference.py`.
-- The [project report](Project_2_Report.pdf) and [results workbook](results.xlsx) describe the historical implementation and measurements.
+- The [project report](reports/Project_2_Report.pdf) and [results workbook](reports/results.xlsx) describe the historical implementation and measurements.
 
 The refactor changed the MPI pivot strategy and collective communication. For new benchmarks, record the source revision, compiler, input checksum, selection rank, MPI process count, node allocation, and selection duration.
