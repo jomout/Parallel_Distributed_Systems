@@ -21,8 +21,14 @@ add_library(ising_core STATIC src/lattice.c src/lattice_io.c)
 target_include_directories(ising_core PUBLIC include)
 
 add_library(ising_cli STATIC src/cli.c)
-add_executable(ising-sequential src/sequential.c)
-target_link_libraries(ising-sequential PRIVATE ising_core ising_cli)
+
+function(add_backend backend source)
+  add_executable(ising-${backend} src/main.c src/backends/${source})
+  target_include_directories(ising-${backend} PRIVATE src)
+  target_link_libraries(ising-${backend} PRIVATE ising_core ising_cli)
+endfunction()
+
+add_backend(sequential sequential.c)
 add_executable(ising-compare src/compare.c)
 
 if(ISING_CUDA)
@@ -36,12 +42,12 @@ if(ISING_CUDA)
     file(CREATE_LINK "${CUDAToolkit_ROOT}" "${CMAKE_BINARY_DIR}/cuda-toolkit" SYMBOLIC)
   endif()
 
-  add_library(ising_cuda_runner STATIC src/cuda/runner.cu)
+  add_library(ising_cuda_runner STATIC src/backends/cuda/runner.cu)
   target_include_directories(ising_cuda_runner PUBLIC src)
   target_link_libraries(ising_cuda_runner PRIVATE ising_core ising_cli)
 
   foreach(variant IN ITEMS v1 v2 v3_1 v3_2)
-    add_executable(ising-${variant} src/cuda/${variant}.cu)
+    add_backend(${variant} cuda/${variant}.cu)
     target_link_libraries(ising-${variant} PRIVATE ising_cuda_runner)
   endforeach()
 endif()

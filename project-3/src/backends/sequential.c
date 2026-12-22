@@ -1,10 +1,11 @@
 #include "cli.h"
+#include "execution.h"
 #include "ising/lattice.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
-int main(int argc, char** argv) {
+int ising_run_backend(int argc, char** argv) {
     IsingOptions options;
     const IsingCliResult result =
         ising_parse_cli(argc, argv, ISING_SEQUENTIAL, "array_data.bin", &options);

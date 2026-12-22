@@ -1,3 +1,4 @@
+#include "execution.h"
 #include "runner.cuh"
 #include "stencil.cuh"
 
@@ -28,7 +29,7 @@ __global__ void simulate(const int* current, int* next, int width, int block_wid
 
 } // namespace
 
-int main(int argc, char** argv) {
+int ising_run_backend(int argc, char** argv) {
     return ising::run_cuda(argc, argv,
                            {ISING_CUDA_TILED, true, "v3_2.bin",
                             [](const ising::LaunchConfig& config, const int* current, int* next) {
